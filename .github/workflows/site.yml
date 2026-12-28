@@ -1,0 +1,25 @@
+name: site
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - run: |
+          curl -fsSL -o s.zip "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/rayaiboss-site.zip"
+          unzip -q s.zip -d site
+          test -f site/index.html
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - id: d
+        uses: actions/deploy-pages@v4
