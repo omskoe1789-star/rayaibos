@@ -1,0 +1,49 @@
+name: update
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/update.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          set -e
+          sleep 75
+          gh release download v1 -p rayaiboss-site.zip
+          unzip -q rayaiboss-site.zip -d site
+          rm rayaiboss-site.zip
+          cd site
+          for i in ren pol flo kla; do rm -f video/?_$i.mp4 img/?_$i.webp; done
+          g() { curl -fsSL --retry 4 -o "$1" "$2"; }
+          S=https://rayaiboss.pages.dev
+          g index.html $S/
+          g desktop.html $S/desktop.html
+          for i in mot typ nov ray; do
+            g img/r_$i.webp $S/img/r_$i.webp
+            g img/s_$i.webp $S/img/s_$i.webp
+            g video/l_$i.mp4 $S/video/l_$i.mp4
+            g video/r_$i.mp4 https://v-$i.rayaiboss.pages.dev/video/r_$i.mp4
+            test $(stat -c %s video/r_$i.mp4) -gt 1000000
+          done
+          grep -q "id=\"wsd\"" index.html
+          zip -qr ../rayaiboss-site.zip .
+          cd ..
+          gh release create v2 rayaiboss-site.zip --title v2 --notes "" --latest
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - id: d
+        uses: actions/deploy-pages@v4
+      - run: gh release delete v1 --yes --cleanup-tag
